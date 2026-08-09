@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ScrapSense — Live Prototype</title>
+<style>
+  :root{
+    --dark:#0B3D3F;
+    --dark2:#0F4B4D;
+    --teal:#028090;
+    --sea:#00A896;
+    --mint:#02C39A;
+    --ink:#1B2B2C;
+    --mute:#5C7371;
+    --light:#F4FAF9;
+    --card:#FFFFFF;
+    --warn:#E4572E;
+    --line:#DCEDEB;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--light);color:var(--ink);
+    font-family:Calibri,"Segoe UI",Arial,sans-serif;}
+  h1,h2,h3{font-family:Cambria,Georgia,"Times New Roman",serif;margin:0;}
+  .app{display:flex;flex-direction:column;min-height:100vh;}
+
+  /* ---- ticker ---- */
+  .ticker-wrap{background:var(--dark);overflow:hidden;white-space:nowrap;
+    border-bottom:2px solid var(--mint);}
+  .ticker{display:inline-block;padding:8px 0;animation:scroll 22s linear infinite;}
+  .ticker span{display:inline-block;padding:0 28px;color:#CFEFEC;font-size:13px;
+    letter-spacing:.02em;}
+  .ticker span b{color:var(--mint);}
+  @keyframes scroll{0%{transform:translateX(0);}100%{transform:translateX(-50%);}}
+
+  /* ---- header ---- */
+  header{background:var(--dark);color:#fff;padding:18px 28px 22px;}
+  .brand-row{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+  .brand-row h1{font-size:26px;letter-spacing:.01em;}
+  .brand-row h1 em{font-style:normal;color:var(--mint);}
+  .tag{color:#9BC9C7;font-size:12.5px;font-style:italic;margin-top:2px;}
+  .badge{font-size:10.5px;letter-spacing:.14em;background:rgba(2,195,154,.15);
+    color:var(--mint);border:1px solid rgba(2,195,154,.4);padding:4px 10px;border-radius:20px;
+    font-weight:bold;}
+
+  main{flex:1;display:grid;grid-template-columns:290px 1fr 320px;gap:16px;
+    padding:18px 22px 30px;align-items:start;}
+
+  .panel{background:var(--card);border-radius:10px;padding:16px 18px;
+    box-shadow:0 1px 3px rgba(11,61,63,.08);}
+  .panel h2{font-size:14px;color:var(--dark);margin-bottom:10px;}
+  .panel h3{font-size:12px;color:var(--mute);letter-spacing:.08em;text-transform:uppercase;
+    margin:16px 0 8px;}
+
+  /* ---- left controls ---- */
+  .left{display:flex;flex-direction:column;gap:14px;}
+  select,input[type=range]{width:100%;font-family:Calibri,sans-serif;}
+  select{padding:7px;border:1px solid var(--line);border-radius:6px;background:#fff;
+    color:var(--ink);font-size:12.5px;}
+  label.field{display:block;font-size:11px;color:var(--mute);margin-bottom:4px;margin-top:10px;
+    text-transform:uppercase;letter-spacing:.06em;}
+  .btn{width:100%;border:none;border-radius:7px;padding:10px 12px;font-size:13px;
+    font-weight:bold;cursor:pointer;margin-top:8px;transition:filter .15s;font-family:Calibri;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn:active{filter:brightness(.94);}
+  .btn-primary{background:var(--teal);color:#fff;}
+  .btn-accent{background:var(--warn);color:#fff;}
+  .btn-ghost{background:var(--light);color:var(--dark);border:1px solid var(--line);}
+  .btn:disabled{opacity:.45;cursor:not-allowed;}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;
+    font-size:12.5px;color:var(--ink);margin-top:10px;}
+  .switch{position:relative;width:38px;height:20px;flex:none;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider-tog{position:absolute;inset:0;background:#CBDEDC;border-radius:20px;cursor:pointer;
+    transition:.2s;}
+  .slider-tog:before{content:"";position:absolute;width:16px;height:16px;left:2px;top:2px;
+    background:#fff;border-radius:50%;transition:.2s;}
+  input:checked + .slider-tog{background:var(--mint);}
+  input:checked + .slider-tog:before{transform:translateX(18px);}
+
+  /* calibration gauge */
+  .gauge-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px;}
+  svg.gauge{width:150px;height:150px;}
+  .gauge-label{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;
+    margin-top:2px;}
+  .gauge-value{font-family:Cambria,serif;font-size:20px;font-weight:bold;color:var(--dark);}
+  .status-pill{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:bold;
+    padding:3px 10px;border-radius:20px;letter-spacing:.04em;}
+  .status-learning{background:#FFF1DE;color:#B4600A;}
+  .status-live{background:#DFF6EF;color:#037A5E;}
+
+  /* ---- center ---- */
+  .center{display:flex;flex-direction:column;gap:16px;}
+  .chart-panel{padding:18px 20px 12px;}
+  .chart-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+  .legend{display:flex;gap:14px;font-size:11px;color:var(--mute);}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;}
+  svg.chart{width:100%;height:230px;display:block;}
+  .empty-hint{color:var(--mute);font-size:12.5px;text-align:center;padding:60px 0;}
+
+  .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .stat{background:var(--card);border-radius:10px;padding:14px 16px;
+    box-shadow:0 1px 3px rgba(11,61,63,.08);}
+  .stat .n{font-family:Cambria,serif;font-weight:bold;font-size:26px;color:var(--teal);}
+  .stat .l{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;
+    margin-top:2px;}
+
+  .leaderboard{padding:16px 18px;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{text-align:left;color:var(--mute);font-size:10.5px;text-transform:uppercase;
+    letter-spacing:.05em;padding:6px 8px;border-bottom:1px solid var(--line);}
+  td{padding:8px 8px;border-bottom:1px solid var(--line);}
+  td.num{text-align:right;font-family:Cambria,serif;font-weight:bold;color:var(--dark);}
+  .bar-cell{width:120px;}
+  .mini-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;}
+  .mini-bar i{display:block;height:100%;background:var(--sea);}
+  tr.top-row td{color:var(--warn);}
+
+  /* ---- right column ---- */
+  .right{display:flex;flex-direction:column;gap:16px;}
+  .alerts-panel{max-height:430px;display:flex;flex-direction:column;}
+  .alerts-scroll{overflow-y:auto;max-height:340px;display:flex;flex-direction:column;
+    gap:8px;padding-right:2px;}
+  .bubble{background:#DCF8C6;border-radius:10px 10px 2px 10px;padding:9px 12px;
+    font-size:12px;line-height:1.42;align-self:flex-end;max-width:100%;
+    box-shadow:0 1px 1px rgba(0,0,0,.06);animation:pop .25s ease;}
+  .bubble.sys{background:var(--light);align-self:flex-start;border-radius:10px 10px 10px 2px;
+    color:var(--mute);font-style:italic;}
+  .bubble b{color:var(--dark);}
+  .bubble .rs{color:var(--warn);font-weight:bold;}
+  .bubble .meta{font-size:9.5px;color:#6b8a75;margin-top:4px;text-align:right;}
+  @keyframes pop{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .alerts-empty{color:var(--mute);font-size:12px;text-align:center;padding:30px 6px;}
+
+  .recycler-card{padding:14px 16px;}
+  .recycler-item{display:flex;justify-content:space-between;align-items:center;
+    padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;}
+  .recycler-item:last-child{border-bottom:none;}
+  .recycler-item .rname{font-weight:bold;color:var(--dark);}
+  .recycler-item .rprice{color:var(--sea);font-weight:bold;}
+  .locked{color:var(--mute);font-size:12px;text-align:center;padding:14px 6px;}
+
+  footer{text-align:center;color:var(--mute);font-size:11px;padding:14px;}
+
+  @media (max-width:1050px){
+    main{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="ticker-wrap">
+    <div class="ticker" id="ticker">
+      <span>Loading feed…</span>
+    </div>
+  </div>
+
+  <header>
+    <div class="brand-row">
+      <div>
+        <h1>Scrap<em>Sense</em> <span style="font-size:14px;font-weight:normal;color:#9BC9C7;">— software prototype</span></h1>
+        <div class="tag">Simulated sensor · self-calibrating attribution · rupee-loss alerts</div>
+        <div class="tag" style="margin-top:4px;">MSME Idea Hackathon 6.0 · Industry 4.0 and 5.0 · Mirudhula B</div>
+        <div class="tag" style="margin-top:2px;">SRM Institute of Science &amp; Technology, Tiruchirappalli Campus · Ref No. 26INC06TN068030</div>
+      </div>
+      <div class="badge">SOFTWARE-ONLY DEMO — VIRTUAL SENSOR MODE</div>
+    </div>
+  </header>
+
+  <div class="panel" style="margin:0 22px 0;border-left:4px solid var(--mint);">
+    <h2 style="margin-bottom:6px;">What this demo actually is</h2>
+    <div style="font-size:12px;color:var(--mute);line-height:1.5;">
+      This is a <b>software simulation of the decision logic</b> described in the ScrapSense concept
+      note — not a claim that live sensor hardware exists. Every "reading" below is a randomly
+      generated number standing in for a real load-cell/camera reading. What <i>is</i> real is the
+      algorithm: the same self-calibration approach, the same anomaly-detection rule, and the same
+      rupee-conversion &amp; alerting logic your real device would run. Two things are deliberately
+      compressed for a live demo — see the note under the calibration gauge and the
+      "Roadmap &amp; open problems" panel below for what's simplified and what real deployment still
+      has to solve.
+    </div>
+  </div>
+
+  <main>
+    <!-- LEFT: controls -->
+    <div class="left">
+      <div class="panel">
+        <h2>Virtual Sensor Controls</h2>
+
+        <label class="field">Material / process</label>
+        <select id="material">
+          <option value="sheet_metal">Sheet metal (laser cutting)</option>
+          <option value="fabric">Fabric (cutting table)</option>
+          <option value="wood">Wood (machining)</option>
+          <option value="leather">Leather (trimming)</option>
+        </select>
+
+        <label class="field">Stream speed</label>
+        <input type="range" id="speed" min="1" max="4" value="2" step="1">
+
+        <button class="btn btn-primary" id="runShiftBtn">▶ Run a shift (20 readings)</button>
+        <button class="btn btn-accent" id="anomalyBtn">⚠ Inject anomaly next reading</button>
+        <button class="btn btn-ghost" id="resetBtn">↺ Reset &amp; recalibrate</button>
+
+        <div class="toggle-row">
+          <span>Recycler matching</span>
+          <label class="switch"><input type="checkbox" id="recyclerToggle" checked>
+            <span class="slider-tog"></span></label>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Self-Calibration Status</h2>
+        <div class="gauge-wrap">
+          <svg class="gauge" viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#E3EFED" stroke-width="12"/>
+            <circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke="#02C39A"
+              stroke-width="12" stroke-linecap="round"
+              stroke-dasharray="314.16" stroke-dashoffset="314.16"
+              transform="rotate(-90 60 60)"/>
+            <text id="gaugeText" x="60" y="66" text-anchor="middle"
+              font-family="Cambria,serif" font-weight="bold" font-size="22" fill="#0B3D3F">0%</text>
+          </svg>
+          <div class="gauge-label">Baseline learned</div>
+          <div id="statusPill" class="status-pill status-learning">LEARNING</div>
+        </div>
+        <h3>How this works</h3>
+        <div style="font-size:11.5px;color:var(--mute);line-height:1.4;">
+          The system watches the first <b>15 readings</b> per machine to learn a normal wastage
+          range, then flags only genuine deviations from that learned baseline — the same logic
+          the concept note describes.
+        </div>
+        <div style="font-size:10.5px;color:var(--warn);line-height:1.4;margin-top:8px;
+          background:#FFF3EE;border-radius:6px;padding:7px 9px;">
+          <b>Demo compression:</b> the concept note's real-world baseline takes 1–2 weeks of
+          production (hundreds of cutting events at real MSME throughput). This demo fast-forwards
+          that to 15 simulated readings so calibration finishes in seconds — the sample size, not
+          the underlying statistical method, is what's compressed for demo purposes.
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <div class="panel chart-panel">
+        <div class="chart-head">
+          <h2>Live wastage feed <span style="font-weight:normal;color:var(--mute);font-size:11.5px;">(per cutting/machining event)</span></h2>
+          <div class="legend">
+            <span><i style="background:#00A896;"></i>Normal</span>
+            <span><i style="background:#02C39A;"></i>Calibrating</span>
+            <span><i style="background:#E4572E;"></i>Anomaly</span>
+          </div>
+        </div>
+        <svg class="chart" id="chart"></svg>
+        <div class="empty-hint" id="chartEmpty">Press "Run a shift" to start streaming simulated sensor readings.</div>
+      </div>
+
+      <div class="stat-strip">
+        <div class="stat"><div class="n" id="statToday">₹0</div><div class="l">Loss today</div></div>
+        <div class="stat"><div class="n" id="statWeek">₹0</div><div class="l">Loss this week</div></div>
+        <div class="stat"><div class="n" id="statYear">₹0</div><div class="l">Projected / year</div></div>
+      </div>
+
+      <div class="panel leaderboard">
+        <h2>Attribution — where the loss concentrates</h2>
+        <div style="font-size:10.5px;color:var(--mute);margin-bottom:8px;">
+          In this demo, machine/worker/shift are assigned randomly per reading to show how the
+          attribution table would look. In real deployment, attribution needs to be pulled from
+          the MSME's actual shift/worker logs — see "Roadmap &amp; open problems" below for how
+          that's handled when those logs are still on paper. Material cost-per-gram figures used
+          for rupee conversion are illustrative placeholders, not sourced procurement rates.
+        </div>
+        <table>
+          <thead><tr><th>Machine</th><th>Worker</th><th>Shift</th><th>Events</th><th>Wastage (g)</th><th style="width:120px;">Share</th></tr></thead>
+          <tbody id="attribBody">
+            <tr><td colspan="6" style="color:var(--mute);text-align:center;">No readings yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h2>Roadmap &amp; open problems</h2>
+        <div style="font-size:11.5px;color:var(--ink);line-height:1.55;">
+          <b>1. Attribution when shift/worker logs are on paper.</b> This demo assumes clean
+          digital logs. Real MSMEs often don't have them. Planned fix: a simple time-slot
+          check-in (owner or supervisor taps worker name at shift start on a basic phone) rather
+          than requiring pre-existing digitised HR data.<br><br>
+          <b>2. Calibration on low-volume machines.</b> 15 events can take days at a slow-cutting
+          MSME, not the seconds shown here. Planned fix: allow a wider, configurable calibration
+          window (event-count <i>or</i> time-based, whichever comes first) instead of a fixed count.<br><br>
+          <b>3. Material cost data.</b> Rupee-loss figures here use placeholder cost-per-gram
+          values. Real deployment needs these pulled from the MSME's own procurement rates,
+          entered once at setup.<br><br>
+          <b>4. Anomaly threshold tuning.</b> The 2.2σ cutoff used here is a starting assumption,
+          not a validated figure — pilot data from Phase 3 (see concept note) is what would tune
+          this per material/machine.
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+      <div class="panel alerts-panel">
+        <h2>Owner alerts <span style="font-weight:normal;color:var(--mute);font-size:11.5px;">(SMS / WhatsApp simulation)</span></h2>
+        <div class="alerts-scroll" id="alerts">
+          <div class="alerts-empty">Alerts will appear here as rupee-loss thresholds and anomalies are detected.</div>
+        </div>
+      </div>
+
+      <div class="panel recycler-card">
+        <h2>Recycler matching</h2>
+        <div id="recyclerBody">
+          <div class="locked">Accumulate scrap to unlock recycler matches.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>ScrapSense — MSME Idea Hackathon 6.0 · Software prototype: all sensor readings are simulated to demonstrate the working logic described in the concept note.</footer>
+</div>
+
+<script>
+(function(){
+  // ---------------- Config per material ----------------
+  const MATERIALS = {
+    sheet_metal: { label:"Sheet metal", baseMean:38, baseStd:6, costPerG:0.42, unit:"g" },
+    fabric:      { label:"Fabric",      baseMean:52, baseStd:9, costPerG:0.18, unit:"g" },
+    wood:        { label:"Wood",        baseMean:64, baseStd:11,costPerG:0.11, unit:"g" },
+    leather:     { label:"Leather",     baseMean:29, baseStd:5, costPerG:0.55, unit:"g" },
+  };
+  const WORKERS = ["Ramesh","Sita","Arjun","Priya","Vikram"];
+  const SHIFTS  = ["Morning","Evening"];
+  const MACHINES = ["Table-1","Table-2","Table-3"];
+
+  // ---------------- State ----------------
+  let events = [];           // {t, machine, worker, shift, grams, anomaly, calibrating}
+  let calibSamples = {};     // per machine: [grams...]
+  const CALIB_N = 15;
+  let forceAnomalyNext = false;
+  let streaming = false;
+  let totalLossToday = 0;
+  let scrapAccum = 0;
+  let recyclerUnlocked = false;
+
+  const els = {
+    material: document.getElementById('material'),
+    speed: document.getElementById('speed'),
+    runShiftBtn: document.getElementById('runShiftBtn'),
+    anomalyBtn: document.getElementById('anomalyBtn'),
+    resetBtn: document.getElementById('resetBtn'),
+    recyclerToggle: document.getElementById('recyclerToggle'),
+    gaugeArc: document.getElementById('gaugeArc'),
+    gaugeText: document.getElementById('gaugeText'),
+    statusPill: document.getElementById('statusPill'),
+    chart: document.getElementById('chart'),
+    chartEmpty: document.getElementById('chartEmpty'),
+    statToday: document.getElementById('statToday'),
+    statWeek: document.getElementById('statWeek'),
+    statYear: document.getElementById('statYear'),
+    attribBody: document.getElementById('attribBody'),
+    alerts: document.getElementById('alerts'),
+    recyclerBody: document.getElementById('recyclerBody'),
+    ticker: document.getElementById('ticker'),
+  };
+
+  function fmtRs(n){
+    return '₹' + Math.round(n).toLocaleString('en-IN');
+  }
+
+  function currentMat(){ return MATERIALS[els.material.value]; }
+
+  function gaussian(mean, std){
+    let u=0,v=0;
+    while(u===0) u=Math.random();
+    while(v===0) v=Math.random();
+    return mean + std * Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+  }
+
+  function calibProgress(){
+    const machines = Object.keys(calibSamples);
+    if(machines.length===0) return 0;
+    let total=0;
+    machines.forEach(m=> total += Math.min(calibSamples[m].length, CALIB_N));
+    const maxPossible = MACHINES.length * CALIB_N;
+    return Math.min(1, total/maxPossible);
+  }
+
+  function updateGauge(){
+    const p = calibProgress();
+    const circumference = 314.16;
+    els.gaugeArc.setAttribute('stroke-dashoffset', circumference*(1-p));
+    els.gaugeText.textContent = Math.round(p*100)+'%';
+    if(p>=1){
+      els.statusPill.textContent = 'LIVE — ANOMALY DETECTION ACTIVE';
+      els.statusPill.className = 'status-pill status-live';
+    } else {
+      els.statusPill.textContent = 'LEARNING BASELINE';
+      els.statusPill.className = 'status-pill status-learning';
+    }
+  }
+
+  function isCalibrated(machine){
+    return (calibSamples[machine]||[]).length >= CALIB_N;
+  }
+
+  function machineStats(machine){
+    const arr = calibSamples[machine]||[];
+    if(arr.length===0) return {mean:currentMat().baseMean, std:currentMat().baseStd};
+    const mean = arr.reduce((a,b)=>a+b,0)/arr.length;
+    const variance = arr.reduce((a,b)=>a+(b-mean)*(b-mean),0)/arr.length;
+    return {mean, std: Math.max(2, Math.sqrt(variance))};
+  }
+
+  // ---------------- Event generation ----------------
+  function genEvent(forceAnomaly){
+    const mat = currentMat();
+    const machine = MACHINES[Math.floor(Math.random()*MACHINES.length)];
+    const worker = WORKERS[Math.floor(Math.random()*WORKERS.length)];
+    const shift = SHIFTS[Math.floor(Math.random()*SHIFTS.length)];
+
+    if(!calibSamples[machine]) calibSamples[machine] = [];
+    const calibrating = calibSamples[machine].length < CALIB_N;
+
+    let grams;
+    let anomaly = false;
+    if(forceAnomaly){
+      grams = mat.baseMean * (2.2 + Math.random()*1.3);
+      anomaly = !calibrating; // only flagged as anomaly if calibration is done
+    } else {
+      grams = Math.max(4, gaussian(mat.baseMean, mat.baseStd));
+    }
+
+    if(calibrating){
+      calibSamples[machine].push(grams);
+    } else if(!forceAnomaly) {
+      const stats = machineStats(machine);
+      if(grams > stats.mean + 2.2*stats.std) anomaly = true;
+    }
+
+    return {
+      t: Date.now(), machine, worker, shift,
+      grams: Math.round(grams*10)/10,
+      anomaly, calibrating,
+      rupees: Math.round(grams*mat.costPerG*10)/10,
+    };
+  }
+
+  // ---------------- Rendering ----------------
+  function pushEvent(ev){
+    events.push(ev);
+    if(events.length>60) events.shift();
+    totalLossToday += ev.rupees;
+    scrapAccum += ev.grams;
+    renderAll();
+
+    if(ev.anomaly){
+      pushAlert(ev, 'anomaly');
+    }
+    checkRecycler();
+    tickerAdd(ev);
+  }
+
+  function renderAll(){
+    updateGauge();
+    renderChart();
+    renderStats();
+    renderAttribution();
+  }
+
+  function renderChart(){
+    const svg = els.chart;
+    svg.innerHTML = '';
+    if(events.length===0){ els.chartEmpty.style.display='block'; return; }
+    els.chartEmpty.style.display='none';
+
+    const w = svg.clientWidth || 640, h = 230;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const shown = events.slice(-30);
+    const maxVal = Math.max(...shown.map(e=>e.grams), 10) * 1.15;
+    const padL=34, padB=18, padT=8;
+    const bw = (w-padL-8)/shown.length;
+
+    // gridlines
+    for(let i=0;i<=3;i++){
+      const y = padT + (h-padT-padB)*(i/3);
+      const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+      line.setAttribute('x1',padL); line.setAttribute('x2',w-4);
+      line.setAttribute('y1',y); line.setAttribute('y2',y);
+      line.setAttribute('stroke','#E3EFED'); line.setAttribute('stroke-width','1');
+      svg.appendChild(line);
+      const val = Math.round(maxVal*(1-i/3));
+      const txt = document.createElementNS('http://www.w3.org/2000/svg','text');
+      txt.setAttribute('x', 2); txt.setAttribute('y', y+3);
+      txt.setAttribute('font-size','9'); txt.setAttribute('fill','#5C7371');
+      txt.textContent = val+'g';
+      svg.appendChild(txt);
+    }
+
+    shown.forEach((e,i)=>{
+      const bh = ((h-padT-padB) * e.grams/maxVal);
+      const x = padL + i*bw + bw*0.15;
+      const y = h - padB - bh;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x',x); rect.setAttribute('y',y);
+      rect.setAttribute('width', Math.max(2,bw*0.7)); rect.setAttribute('height', bh);
+      rect.setAttribute('rx', 2);
+      const color = e.anomaly ? '#E4572E' : (e.calibrating ? '#02C39A' : '#00A896');
+      rect.setAttribute('fill', color);
+      const title = document.createElementNS('http://www.w3.org/2000/svg','title');
+      title.textContent = `${e.machine} · ${e.worker} · ${e.grams}g · ₹${e.rupees}`;
+      rect.appendChild(title);
+      svg.appendChild(rect);
+    });
+
+    const baseline = document.createElementNS('http://www.w3.org/2000/svg','line');
+    baseline.setAttribute('x1',padL); baseline.setAttribute('x2',w-4);
+    baseline.setAttribute('y1',h-padB); baseline.setAttribute('y2',h-padB);
+    baseline.setAttribute('stroke','#B7CFCC'); baseline.setAttribute('stroke-width','1');
+    svg.appendChild(baseline);
+  }
+
+  function renderStats(){
+    els.statToday.textContent = fmtRs(totalLossToday);
+    els.statWeek.textContent = fmtRs(totalLossToday*6.2);
+    els.statYear.textContent = fmtRs(totalLossToday*6.2*52);
+  }
+
+  function renderAttribution(){
+    if(events.length===0){
+      els.attribBody.innerHTML = '<tr><td colspan="6" style="color:var(--mute);text-align:center;">No readings yet</td></tr>';
+      return;
+    }
+    const groups = {};
+    events.forEach(e=>{
+      const key = e.machine+'|'+e.worker+'|'+e.shift;
+      if(!groups[key]) groups[key] = {machine:e.machine, worker:e.worker, shift:e.shift, grams:0, count:0};
+      groups[key].grams += e.grams;
+      groups[key].count += 1;
+    });
+    const rows = Object.values(groups).sort((a,b)=>b.grams-a.grams).slice(0,6);
+    const maxG = rows[0].grams;
+    els.attribBody.innerHTML = rows.map((r,i)=>`
+      <tr class="${i===0?'top-row':''}">
+        <td>${r.machine}</td>
+        <td>${r.worker}</td>
+        <td>${r.shift}</td>
+        <td class="num">${r.count}</td>
+        <td class="num">${Math.round(r.grams)}</td>
+        <td class="bar-cell"><div class="mini-bar"><i style="width:${Math.round(r.grams/maxG*100)}%;"></i></div></td>
+      </tr>`).join('');
+  }
+
+  function pushAlert(ev, kind){
+    const empty = els.alerts.querySelector('.alerts-empty');
+    if(empty) empty.remove();
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    const time = new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+    bubble.innerHTML = `⚠ <b>Anomaly detected — ${ev.machine}</b><br>
+      ${ev.worker} · ${ev.shift} shift · ${ev.grams}g wastage<br>
+      Estimated loss: <span class="rs">₹${ev.rupees}</span> this event
+      <div class="meta">${time} · via WhatsApp</div>`;
+    els.alerts.prepend(bubble);
+    trimAlerts();
+  }
+
+  function pushSysAlert(text){
+    const empty = els.alerts.querySelector('.alerts-empty');
+    if(empty) empty.remove();
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble sys';
+    bubble.textContent = text;
+    els.alerts.prepend(bubble);
+    trimAlerts();
+  }
+
+  function trimAlerts(){
+    const items = els.alerts.querySelectorAll('.bubble');
+    if(items.length>25) items[items.length-1].remove();
+  }
+
+  const RECYCLERS = [
+    {name:"GreenLoop Metals", price:"₹18/kg"},
+    {name:"Circular Scrap Co.", price:"₹16.5/kg"},
+    {name:"UrbanRecyclers Hub", price:"₹17/kg"},
+  ];
+  function checkRecycler(){
+    if(!els.recyclerToggle.checked) return;
+    if(scrapAccum >= 400 && !recyclerUnlocked){
+      recyclerUnlocked = true;
+      els.recyclerBody.innerHTML = `
+        <div style="font-size:11.5px;color:var(--mute);margin-bottom:8px;">
+          ${Math.round(scrapAccum)}g of scrap logged — matched to nearby recyclers:
+        </div>
+        ${RECYCLERS.map(r=>`<div class="recycler-item"><span class="rname">${r.name}</span><span class="rprice">${r.price}</span></div>`).join('')}
+      `;
+      pushSysAlert('Scrap threshold reached — recycler matching unlocked.');
+    }
+  }
+
+  function tickerAdd(ev){
+    const item = document.createElement('span');
+    const flag = ev.anomaly ? '⚠ ANOMALY' : (ev.calibrating? 'CALIBRATING':'OK');
+    item.innerHTML = `${ev.machine} · ${ev.worker} · <b>${ev.grams}g</b> · ₹${ev.rupees} · ${flag}`;
+    els.ticker.appendChild(item);
+    while(els.ticker.children.length>16) els.ticker.removeChild(els.ticker.firstChild);
+  }
+
+  function seedTicker(){
+    els.ticker.innerHTML = '';
+    for(let i=0;i<6;i++){
+      const item = document.createElement('span');
+      item.textContent = 'Awaiting sensor stream…';
+      els.ticker.appendChild(item);
+    }
+  }
+
+  // ---------------- Controls ----------------
+  function runShift(){
+    if(streaming) return;
+    streaming = true;
+    els.runShiftBtn.disabled = true;
+    const speedMap = {1:900, 2:550, 3:320, 4:150};
+    const delay = speedMap[els.speed.value] || 550;
+    let i=0;
+    const n=20;
+    function step(){
+      if(i>=n){ streaming=false; els.runShiftBtn.disabled=false; return; }
+      const forced = forceAnomalyNext;
+      forceAnomalyNext = false;
+      if(forced) els.anomalyBtn.textContent = '⚠ Inject anomaly next reading';
+      pushEvent(genEvent(forced));
+      i++;
+      setTimeout(step, delay);
+    }
+    step();
+  }
+
+  function reset(){
+    events = [];
+    calibSamples = {};
+    totalLossToday = 0;
+    scrapAccum = 0;
+    recyclerUnlocked = false;
+    els.alerts.innerHTML = '<div class="alerts-empty">Alerts will appear here as rupee-loss thresholds and anomalies are detected.</div>';
+    els.recyclerBody.innerHTML = '<div class="locked">Accumulate scrap to unlock recycler matches.</div>';
+    seedTicker();
+    renderAll();
+    pushSysAlert('Calibration reset for '+currentMat().label+'. Learning new baseline…');
+  }
+
+  els.runShiftBtn.addEventListener('click', runShift);
+  els.anomalyBtn.addEventListener('click', ()=>{
+    forceAnomalyNext = true;
+    els.anomalyBtn.textContent = '⚠ Anomaly armed — runs on next reading';
+  });
+  els.resetBtn.addEventListener('click', reset);
+  els.material.addEventListener('change', reset);
+  window.addEventListener('resize', renderChart);
+
+  // ---------------- Init ----------------
+  seedTicker();
+  renderAll();
+})();
+</script>
+</body>
+</html>
